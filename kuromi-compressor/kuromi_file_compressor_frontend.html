@@ -1,0 +1,233 @@
+# Project: Kuromi Kawaii File Compressor (Frontend)
+
+This textdoc contains the **frontend template** for a kawaii-themed file compressor (HTML + CSS + JavaScript). It is meant to be copied into a local project folder in VS Code.
+
+**Files included below:**
+- index.html
+- style.css
+- script.js
+- assets/ (put your kuromi image file here as `assets/kuromi.png`)
+
+> NOTE: This frontend performs **client-side compression** using the `pako` library (zlib/deflate). It will create `.gz` compressed downloads in the browser. Some file types (like .docx, .xlsx, .pdf) may already be compressed/zip-based and may not shrink or may even get slightly larger. For production-grade compression (better results for those formats) you'd integrate a server-side converter or a third-party API.
+
+---
+
+<!-- FILE: index.html -->
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kuromi Kawaii Compressor</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- pako (zlib) for client-side compression -->
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <img id="kuromi" src="assets/kuromi.png" alt="Kuromi placeholder (replace with your image)">
+        <div>
+          <h1>Kuromi Kawaii Compressor</h1>
+          <p class="subtitle">Compress PDF, Word, Excel — langsung di browser 🎀</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="drop-zone" class="drop-zone">
+        <p class="drop-text">Tarik & lepas file di sini, atau <button id="browseBtn" class="link-btn">Pilih File</button></p>
+        <input id="fileInput" type="file" multiple />
+      </section>
+
+      <ul id="fileList" class="file-list" aria-live="polite"></ul>
+
+      <div class="controls">
+        <label class="range-label">Level kompresi
+          <input id="level" type="range" min="1" max="9" value="6">
+        </label>
+        <button id="compressBtn" class="btn primary">Kompres Sekarang!</button>
+      </div>
+
+      <div id="status" class="status"></div>
+    </main>
+
+    <footer class="footer">Made with ❤ and kawaii vibes — please replace the Kuromi image with your own or a licensed image for public use.</footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
+---
+
+<!-- FILE: style.css -->
+/* Kawaii / Kuromi-inspired styles (pastel + dark accent) */
+:root{
+  --bg:#fff7ff;
+  --card:#ffffff;
+  --accent:#6f2fa0; /* purple */
+  --accent-2:#f4c2e6; /* pink */
+  --muted:#6b6b6b;
+  --shadow: 0 10px 25px rgba(111,47,160,0.08);
+  --glass: rgba(255,255,255,0.7);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: linear-gradient(180deg,var(--bg), #fff); color:#222}
+.page{max-width:920px;margin:32px auto;padding:24px}
+.header{display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.brand{display:flex;gap:16px;align-items:center}
+.brand img{width:84px;height:84px;object-fit:contain;border-radius:18px;box-shadow:var(--shadow);transform-origin:center;animation:float 3s ease-in-out infinite}
+@keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-6px) rotate(-3deg)}100%{transform:translateY(0)}}
+h1{margin:0;font-size:1.6rem;color:var(--accent)}
+.subtitle{margin:4px 0 0;font-size:0.95rem;color:var(--muted)}
+.main{background:var(--card);padding:18px;border-radius:16px;box-shadow:var(--shadow)}
+.drop-zone{border:2px dashed rgba(111,47,160,0.14);padding:28px;border-radius:12px;text-align:center;position:relative;transition:all .18s ease}
+.drop-zone.dragover{background:linear-gradient(90deg, rgba(244,194,230,0.12), rgba(111,47,160,0.03));transform:translateY(-4px)}
+.drop-zone input[type=file]{position:absolute;left:0;top:0;bottom:0;right:0;opacity:0;cursor:pointer}
+.drop-text{margin:0;color:var(--muted)}
+.link-btn{background:none;border:none;color:var(--accent);cursor:pointer;font-weight:600}
+.file-list{list-style:none;padding:12px 6px;margin:14px 0 0;border-radius:10px}
+.file-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;background:linear-gradient(180deg,#fff,#fff);margin-bottom:8px;box-shadow:0 6px 12px rgba(0,0,0,0.03)}
+.file-meta{display:flex;gap:12px;align-items:center}
+.file-thumb{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent-2), #fff);display:flex;align-items:center;justify-content:center;font-size:0.95rem;color:#fff}
+.controls{display:flex;gap:12px;align-items:center;margin-top:12px}
+.range-label{font-size:0.9rem;color:var(--muted)}
+.btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;font-weight:700}
+.status{margin-top:14px;font-size:0.95rem;color:var(--muted)}
+.footer{text-align:center;margin-top:12px;font-size:0.85rem;color:var(--muted)}
+
+/* responsive */
+@media (max-width:540px){.page{padding:12px}.brand img{width:64px;height:64px}}
+
+---
+
+<!-- FILE: script.js -->
+// Simple client-side compressor using pako (zlib/deflate)
+// Behaviour: read files as ArrayBuffer -> deflate with pako -> offer .gz download
+
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('drop-zone');
+const browseBtn = document.getElementById('browseBtn');
+const fileList = document.getElementById('fileList');
+const compressBtn = document.getElementById('compressBtn');
+const statusEl = document.getElementById('status');
+const levelEl = document.getElementById('level');
+
+let files = [];
+
+browseBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => handleFiles(Array.from(e.target.files)));
+
+['dragenter','dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, (e)=>{e.preventDefault();dropZone.classList.add('dragover')});
+});
+['dragleave','drop'].forEach(ev => {
+  dropZone.addEventListener(ev, (e)=>{e.preventDefault();dropZone.classList.remove('dragover')});
+});
+
+dropZone.addEventListener('drop', e => {
+  const dropped = Array.from(e.dataTransfer.files || []);
+  handleFiles(dropped);
+});
+
+function handleFiles(list){
+  for(const f of list){
+    // only allow files
+    if(!f || !f.name) continue;
+    files.push(f);
+  }
+  renderFileList();
+}
+
+function renderFileList(){
+  fileList.innerHTML = '';
+  if(files.length===0){
+    fileList.innerHTML = '<li class="file-item">Tidak ada file dipilih</li>';
+    return;
+  }
+  files.forEach((f, idx) => {
+    const li = document.createElement('li'); li.className='file-item';
+    const meta = document.createElement('div'); meta.className='file-meta';
+    const thumb = document.createElement('div'); thumb.className='file-thumb'; thumb.textContent = f.name.split('.').pop().toUpperCase();
+    const info = document.createElement('div');
+    info.innerHTML = `<div style="font-weight:600">${escapeHtml(f.name)}</div><div style="font-size:0.9rem;color:#666">${formatBytes(f.size)}</div>`;
+    meta.appendChild(thumb); meta.appendChild(info);
+
+    const actions = document.createElement('div');
+    const removeBtn = document.createElement('button'); removeBtn.textContent='Hapus'; removeBtn.className='link-btn';
+    removeBtn.addEventListener('click', ()=>{ files.splice(idx,1); renderFileList() });
+    actions.appendChild(removeBtn);
+
+    li.appendChild(meta); li.appendChild(actions);
+    fileList.appendChild(li);
+  });
+}
+
+compressBtn.addEventListener('click', async ()=>{
+  if(files.length===0){ statusEl.textContent='Pilih minimal 1 file dulu ✨'; return; }
+  statusEl.textContent = 'Mulai kompres...';
+
+  for(const f of files){
+    statusEl.textContent = `Mengompres ${f.name} ...`;
+    try{
+      await compressFileAndDownload(f, parseInt(levelEl.value));
+    }catch(err){
+      console.error(err);
+      statusEl.textContent = `Gagal kompres ${f.name}: ${err.message}`;
+    }
+  }
+
+  statusEl.textContent = 'Selesai! Cek hasil download di browser-mu.';
+});
+
+function compressFileAndDownload(file, level){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file'));
+    reader.onload = () => {
+      try{
+        const arr = new Uint8Array(reader.result);
+        // pako.deflate returns Uint8Array
+        // Using level (1-9)
+        const compressed = pako.deflate(arr, { level: Math.max(1, Math.min(9, level)) });
+        const blob = new Blob([compressed], { type: 'application/gzip' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name + '.gz';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        resolve();
+      }catch(e){
+        reject(e);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// small utilities
+function formatBytes(bytes){
+  if(bytes===0) return '0 B';
+  const k = 1024, sizes=['B','KB','MB','GB','TB'];
+  const i = Math.floor(Math.log(bytes)/Math.log(k));
+  return parseFloat((bytes/Math.pow(k,i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+// initial render
+renderFileList();
+
+
+/*
+  Important notes for users:
+  - This frontend approach compresses using zlib (gzip) in the browser. It works entirely client-side and does not upload your files anywhere.
+  - Some file types (PDF, DOCX, XLSX) might not shrink — they are often already compressed. For better reduction you need server-side processing with specialized libraries.
+  - Replace the placeholder image in /assets with your own licensed artwork if you plan to publish the site.
+*/

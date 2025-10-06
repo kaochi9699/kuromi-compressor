@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kuromi Kawaii Compressor</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- pako (zlib) for client-side compression -->
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <img id="kuromi" src="assets/kuromi.png" alt="Kuromi placeholder (replace with your image)">
+        <div>
+          <h1>Kuromi Kawaii Compressor</h1>
+          <p class="subtitle">Compress PDF, Word, Excel — langsung di browser 🎀</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="drop-zone" class="drop-zone">
+        <p class="drop-text">
+          Tarik & lepas file di sini, atau 
+          <button id="browseBtn" class="link-btn">Pilih File</button>
+        </p>
+        <input id="fileInput" type="file" multiple />
+      </section>
+
+      <ul id="fileList" class="file-list" aria-live="polite"></ul>
+
+      <div class="controls">
+        <label class="range-label">
+          Level kompresi
+          <input id="level" type="range" min="1" max="9" value="6">
+        </label>
+        <button id="compressBtn" class="btn primary">Kompres Sekarang!</button>
+      </div>
+
+      <div id="status" class="status"></div>
+    </main>
+
+    <footer class="footer">
+      Made with ❤ and kawaii vibes — ganti gambar Kuromi dengan milikmu sendiri jika untuk publik ya.
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
